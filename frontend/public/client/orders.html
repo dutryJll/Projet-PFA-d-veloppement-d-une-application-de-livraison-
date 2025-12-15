@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Orders - Smart Delivery</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: #f8f9fa;
+      }
+
+      .navbar {
+        background: white;
+        padding: 15px 50px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .navbar-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 1.5rem;
+        font-weight: bold;
+        cursor: pointer;
+      }
+
+      .logo-text {
+        color: #2c3e50;
+      }
+
+      .logo-delivery {
+        color: #ff6b8a;
+      }
+
+      .navbar-menu {
+        display: flex;
+        gap: 30px;
+      }
+
+      .navbar-menu a {
+        color: #2c3e50;
+        text-decoration: none;
+        font-weight: 500;
+        transition: color 0.3s;
+      }
+
+      .navbar-menu a:hover {
+        color: #ff6b8a;
+      }
+
+      .container {
+        max-width: 1400px;
+        margin: 40px auto;
+        padding: 0 20px;
+      }
+
+      .page-title {
+        color: #2c3e50;
+        font-size: 2.5rem;
+        margin-bottom: 30px;
+        text-align: center;
+      }
+
+      .orders-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+        gap: 30px;
+        margin-bottom: 40px;
+      }
+
+      .order-card {
+        background: white;
+        border-radius: 15px;
+        padding: 25px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s;
+      }
+
+      .order-card:hover {
+        transform: translateY(-5px);
+      }
+
+      .order-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #f0f0f0;
+      }
+
+      .order-id {
+        font-weight: bold;
+        color: #2c3e50;
+        font-size: 1.1rem;
+      }
+
+      .order-status {
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 0.9rem;
+        font-weight: 600;
+      }
+
+      .status-en_preparation {
+        background: #fff3cd;
+        color: #856404;
+      }
+
+      .status-expediee {
+        background: #d1ecf1;
+        color: #0c5460;
+      }
+
+      .status-livree {
+        background: #d4edda;
+        color: #155724;
+      }
+
+      .status-annulee {
+        background: #f8d7da;
+        color: #721c24;
+      }
+
+      .order-items {
+        margin: 15px 0;
+      }
+
+      .order-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 0;
+        color: #666;
+        border-bottom: 1px solid #f0f0f0;
+      }
+
+      .order-item:last-child {
+        border-bottom: none;
+      }
+
+      .item-name {
+        font-weight: 500;
+        color: #2c3e50;
+      }
+
+      .order-total {
+        display: flex;
+        justify-content: space-between;
+        font-size: 1.3rem;
+        font-weight: bold;
+        margin-top: 15px;
+        padding-top: 15px;
+        border-top: 2px solid #f0f0f0;
+        color: #ff6b8a;
+      }
+
+      .track-btn {
+        width: 100%;
+        padding: 12px;
+        background: linear-gradient(135deg, #ff6b8a 0%, #e5516e 100%);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 15px;
+        transition: all 0.3s;
+      }
+
+      .track-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(255, 107, 138, 0.3);
+      }
+
+      .map-section {
+        background: white;
+        border-radius: 15px;
+        padding: 25px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      }
+
+      .map-title {
+        color: #2c3e50;
+        font-size: 1.5rem;
+        margin-bottom: 20px;
+      }
+
+      #map {
+        height: 500px;
+        border-radius: 10px;
+      }
+
+      .no-orders {
+        text-align: center;
+        padding: 60px 20px;
+        background: white;
+        border-radius: 15px;
+        grid-column: 1 / -1;
+      }
+
+      .no-orders-icon {
+        font-size: 4rem;
+        margin-bottom: 20px;
+      }
+
+      .loading {
+        text-align: center;
+        padding: 40px;
+        color: #666;
+      }
+
+      @media (max-width: 768px) {
+        .orders-container {
+          grid-template-columns: 1fr;
+        }
+
+        .navbar {
+          flex-direction: column;
+          gap: 15px;
+        }
+
+        .navbar-menu {
+          flex-wrap: wrap;
+          justify-content: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="navbar-brand" onclick="window.location.href='/home'">
+        <span class="logo-text">Smart</span>
+        <span class="logo-delivery">━⊸ Delivery</span>
+      </div>
+      <div class="navbar-menu">
+        <a href="/home"><i class="fas fa-home"></i> Home</a>
+        <a href="/orders" class="active"><i class="fas fa-box"></i> Orders</a>
+        <a href="/profile"><i class="fas fa-user"></i> Profile</a>
+        <a href="#" onclick="logout()">
+          <i class="fas fa-sign-out-alt"></i> Logout
+        </a>
+      </div>
+    </nav>
+
+    <div class="container">
+      <h1 class="page-title">📦 My Orders</h1>
+
+      <div class="orders-container" id="ordersContainer">
+        <div class="loading">
+          <i
+            class="fas fa-spinner fa-spin"
+            style="font-size: 2rem; color: #ff6b8a"
+          ></i>
+          <p>Loading your orders...</p>
+        </div>
+      </div>
+
+      <div class="map-section">
+        <h2 class="map-title">
+          <i class="fas fa-location-dot"></i> Live GPS Tracking
+        </h2>
+        <div id="map"></div>
+      </div>
+    </div>
+
+    <script>
+      const API_URL = 'http://localhost:5000/api';
+      const token = localStorage.getItem('token');
+      let map, deliveryMarker, customerMarker;
+      let currentOrderId = null;
+
+      if (!token) {
+        window.location.href = '/login';
+      }
+
+      function initMap() {
+        map = L.map('map').setView([36.8065, 10.1815], 13);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap contributors',
+        }).addTo(map);
+
+        customerMarker = L.marker([36.8065, 10.1815], {
+          icon: L.icon({
+            iconUrl:
+              'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png',
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+          }),
+        })
+          .addTo(map)
+          .bindPopup('📍 Your Location');
+
+        deliveryMarker = L.marker([36.8165, 10.1915], {
+          icon: L.icon({
+            iconUrl:
+              'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png',
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+          }),
+        })
+          .addTo(map)
+          .bindPopup('🚚 Delivery Driver');
+      }
+
+      async function loadOrders() {
+        try {
+          const response = await fetch(`${API_URL}/orders/my-orders`, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          });
+
+          if (!response.ok) {
+            throw new Error('Failed to load orders');
+          }
+
+          const orders = await response.json();
+          displayOrders(orders);
+
+          const activeOrder = orders.find(
+            (o) => o.status !== 'livree' && o.status !== 'annulee'
+          );
+          if (activeOrder) {
+            trackOrder(activeOrder._id);
+          }
+        } catch (error) {
+          console.error('Error loading orders:', error);
+          document.getElementById('ordersContainer').innerHTML = `
+            <div class="no-orders">
+              <div class="no-orders-icon">⚠️</div>
+              <h3>Error loading orders</h3>
+              <p>Please try again later</p>
+            </div>
+          `;
+        }
+      }
+
+      function displayOrders(orders) {
+        const container = document.getElementById('ordersContainer');
+
+        if (orders.length === 0) {
+          container.innerHTML = `
+            <div class="no-orders">
+              <div class="no-orders-icon">📦</div>
+              <h3>No orders yet</h3>
+              <p>Start shopping to see your orders here!</p>
+              <button class="track-btn" onclick="window.location.href='/home'" style="max-width: 300px; margin: 20px auto 0;">
+                Start Shopping
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = orders
+          .map((order) => {
+            const statusClass = `status-${order.status}`;
+            const statusText = {
+              en_preparation: '⏳ Preparing',
+              expediee: '🚚 Shipped',
+              livree: '✅ Delivered',
+              annulee: '❌ Cancelled',
+            }[order.status];
+
+            return `
+              <div class="order-card">
+                <div class="order-header">
+                  <div class="order-id">Order #${order._id.slice(-6)}</div>
+                  <div class="order-status ${statusClass}">${statusText}</div>
+                </div>
+                <div class="order-items">
+                  ${order.items
+                    .map(
+                      (item) => `
+                      <div class="order-item">
+                        <span class="item-name">${item.quantity}x ${
+                        item.productId?.name || 'Product'
+                      }</span>
+                        <span>${(item.price * item.quantity).toFixed(
+                          2
+                        )} DT</span>
+                      </div>
+                  `
+                    )
+                    .join('')}
+                </div>
+                <div class="order-total">
+                  <span>Total</span>
+                  <span>${order.total.toFixed(2)} DT</span>
+                </div>
+                ${
+                  order.status !== 'livree' && order.status !== 'annulee'
+                    ? `<button class="track-btn" onclick="trackOrder('${order._id}')">
+                        <i class="fas fa-location-dot"></i> Track on Map
+                    </button>`
+                    : ''
+                }
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      async function trackOrder(orderId) {
+        currentOrderId = orderId;
+        simulateDelivery();
+      }
+
+      let simulationInterval;
+      function simulateDelivery() {
+        if (simulationInterval) clearInterval(simulationInterval);
+
+        let lat = 36.8165;
+        let lng = 10.1915;
+        const targetLat = 36.8065;
+        const targetLng = 10.1815;
+
+        simulationInterval = setInterval(async () => {
+          lat += (targetLat - lat) * 0.1;
+          lng += (targetLng - lng) * 0.1;
+
+          deliveryMarker.setLatLng([lat, lng]);
+
+          if (
+            Math.abs(lat - targetLat) < 0.001 &&
+            Math.abs(lng - targetLng) < 0.001
+          ) {
+            clearInterval(simulationInterval);
+            alert('🎉 Your order has been delivered!');
+          }
+        }, 2000);
+      }
+
+      function logout() {
+        localStorage.clear();
+        window.location.href = '/login';
+      }
+
+      // Initialize
+      initMap();
+      loadOrders();
+    </script>
+  </body>
+</html>
